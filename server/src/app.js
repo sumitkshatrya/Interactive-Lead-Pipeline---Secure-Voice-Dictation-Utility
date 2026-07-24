@@ -1,5 +1,7 @@
 const express = require('express');
 const helmet = require('helmet');
+const path = require('path');
+const { fileURLToPath } = require('url');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const { CLIENT_ORIGIN } = require('./config/env');
@@ -54,6 +56,17 @@ function createApp(dbConnected = false) {
 
   // Lead routes can be public or authenticated
   app.use('/api/leads', requireDB, leadRoutes);
+
+  // --- Serve React App in Production ---
+  if (process.env.NODE_ENV === 'production') {
+    const clientBuildPath = path.resolve(__dirname, '../../client/dist');
+    app.use(express.static(clientBuildPath));
+
+    // For any other request, serve the React app's index.html
+    app.get('*', (req, res) => {
+      res.sendFile(path.resolve(clientBuildPath, 'index.html'));
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);
