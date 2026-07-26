@@ -30,8 +30,13 @@ api.interceptors.response.use(
  * @returns An axios instance with Authorization headers.
  */
 export function createApi(token) {
-  api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-  return api;
+  // Create a new instance for authenticated requests
+  const authenticatedApi = axios.create({
+    baseURL: API_BASE_URL,
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  // You can also attach the same interceptor here if needed
+  return authenticatedApi;
 }
 
 /**

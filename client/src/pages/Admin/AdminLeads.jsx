@@ -1,27 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../state/AuthContext.jsx';
-import { createApi } from '../../lib/api.js';
 
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
 export default function AdminLeads() {
-  const { token } = useAuth();
+  const { api } = useAuth();
   const [leads, setLeads] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
 
-  const api = useCallback(() => createApi(token), [token]);
-
   useEffect(() => {
     (async () => {
       setLoading(true);
       setError('');
       try {
-        const { data } = await api().get(`/api/admin/leads?page=${page}&limit=20`);
+        const { data } = await api.get(`/api/admin/leads?page=${page}&limit=20`);
         setLeads(data.leads);
         setPagination(data.pagination);
       } catch (err) {
@@ -121,4 +118,3 @@ export default function AdminLeads() {
     </div>
   );
 }
-

@@ -1,28 +1,25 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../state/AuthContext.jsx';
-import { createApi } from '../../lib/api.js';
 
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
 export default function AdminUsers() {
-  const { token } = useAuth();
+  const { api } = useAuth();
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
 
-  const api = useCallback(() => createApi(token), [token]);
-
   useEffect(() => {
     (async () => {
       setLoading(true);
       setError('');
       try {
-        const { data } = await api().get(`/api/admin/users?page=${page}&limit=20`);
+        const { data } = await api.get(`/api/admin/users?page=${page}&limit=20`);
         setUsers(data.users);
         setPagination(data.pagination);
       } catch (err) {
@@ -124,4 +121,3 @@ export default function AdminUsers() {
     </div>
   );
 }
-

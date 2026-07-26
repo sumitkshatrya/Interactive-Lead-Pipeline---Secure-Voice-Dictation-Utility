@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../state/AuthContext.jsx';
-import { createApi } from '../../lib/api.js';
 
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -9,12 +8,10 @@ function formatDate(value) {
 
 export default function AdminUserDetails() {
   const { id } = useParams();
-  const { token } = useAuth();
+  const { api } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  const api = useCallback(() => createApi(token), [token]);
 
   useEffect(() => {
     if (!id) return;
@@ -22,7 +19,7 @@ export default function AdminUserDetails() {
       setLoading(true);
       setError('');
       try {
-        const { data: result } = await api().get(`/api/admin/users/${id}`);
+        const { data: result } = await api.get(`/api/admin/users/${id}`);
         setData(result);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load user details');
@@ -121,4 +118,3 @@ export default function AdminUserDetails() {
     </div>
   );
 }
-

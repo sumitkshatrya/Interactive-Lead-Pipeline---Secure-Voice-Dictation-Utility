@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { api as publicApi, createApi as createAuthenticatedApi } from '../lib/api';
 
 const AuthContext = createContext(null);
 
@@ -21,7 +22,13 @@ export const AuthProvider = ({ children }) => {
   const login = (newToken, newUser) => { setToken(newToken); setUser(newUser); };
   const logout = () => { setToken(null); setUser(null); };
 
-  const value = useMemo(() => ({ token, user, setToken, login, logout }), [token, user]);
+  // Memoize the authenticated API client so it's stable across re-renders
+  const api = useMemo(() => {
+    if (token) return createAuthenticatedApi(token);
+    return publicApi; // Fallback to public api if no token
+  }, [token]);
+
+  const value = useMemo(() => ({ token, user, api, login, logout }), [token, user, api]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
@@ -30,4 +37,3 @@ export const useAuth = () => {
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
 };
-
