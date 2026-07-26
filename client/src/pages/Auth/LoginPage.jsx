@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { createApi } from '../../lib/api.js';
+import { api } from '../../lib/api.js';
 import { useAuth } from '../../state/AuthContext.jsx';
 
 export default function LoginPage() {
@@ -19,7 +19,7 @@ export default function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      const { data } = await createApi().post('/api/auth/login', values);
+      const { data } = await api.post('/api/auth/login', values);
       login(data.token, data.user);
       navigate(location.state?.from?.pathname || '/dashboard', { replace: true });
     } catch (requestError) {

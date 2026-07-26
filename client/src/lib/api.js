@@ -2,33 +2,35 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://interactive-lead-pipeline-secure-voice.onrender.com';
 
-export function createApi(token) {
-  const api = axios.create({
-    baseURL: API_BASE_URL,
-    headers: token
-      ? {
-          Authorization: `Bearer ${token}`
-        }
-      : {}
-  });
+// A pre-configured instance for public routes
+export const api = axios.create({
+  baseURL: API_BASE_URL
+});
 
-  // Response interceptor to handle 401 globally
-  api.interceptors.response.use(
-    (response) => response,
-    (error) => {
-      if (error.response?.status === 401) {
-        // Clear stale auth data on unauthorized
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        // If not already on login page, redirect
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
+// Response interceptor to handle 401 globally
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Clear stale auth data on unauthorized
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      // If not already on login page, redirect
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
       }
-      return Promise.reject(error);
     }
-  );
+    return Promise.reject(error);
+  }
+);
 
+/**
+ * Creates an authenticated API instance.
+ * @param {string} token The JWT token.
+ * @returns An axios instance with Authorization headers.
+ */
+export function createApi(token) {
+  api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
   return api;
 }
 
