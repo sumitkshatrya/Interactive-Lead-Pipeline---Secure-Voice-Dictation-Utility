@@ -1,5 +1,5 @@
 const express = require('express');
-const { getDashboardStats, getUsers, getUserById, getLeads, getTranscriptions } = require('../controllers/adminController');
+const { getDashboardStats, getUsers, getUserById, getLeads, getTranscriptions, getActivityLog, exportActivityLog } = require('../controllers/adminController');
 const { requireAuth, requireRole } = require('../middleware/authMiddleware');
 const { requireDB } = require('../middleware/databaseMiddleware');
 
@@ -16,5 +16,7 @@ router.get('/users', getUsers);
 router.get('/users/:id', getUserById);
 router.get('/leads', getLeads);
 router.get('/transcriptions', getTranscriptions);
+router.get('/activity/export', exportActivityLog);
+router.get('/activity', getActivityLog);
 
 module.exports = router;

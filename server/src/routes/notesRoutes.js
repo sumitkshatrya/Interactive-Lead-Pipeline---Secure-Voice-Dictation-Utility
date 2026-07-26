@@ -1,10 +1,16 @@
 const express = require('express');
-const router = express.Router();
-const { getNotes, deleteNote } = require('../controllers/notesController');
-const { requireAuth } = require('../middleware/authMiddleware');
+const { getNotes, updateNote, deleteNote } = require('../controllers/notesController');
+const { requireAuth } = require('../middleware/requireAuth');
+const { logActivity } = require('../middleware/activityLogger');
 
-router.get('/', requireAuth, getNotes);
-router.delete('/:id', requireAuth, deleteNote);
+const router = express.Router();
+
+router.use(requireAuth);
+
+router.route('/').get(getNotes);
+router
+  .route('/:id')
+  .put(logActivity('UPDATE_NOTE', (req) => ({ noteId: req.params.id })), updateNote)
+  .delete(logActivity('DELETE_NOTE', (req) => ({ noteId: req.params.id })), deleteNote);
 
 module.exports = router;
-

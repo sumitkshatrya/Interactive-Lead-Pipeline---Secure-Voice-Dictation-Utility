@@ -2,7 +2,7 @@ const express = require('express');
 const helmet = require('helmet');
 const path = require('path');
 const { fileURLToPath } = require('url');
-const cors = require('cors');
+const cors = require('cors'); // You might need to adjust this for production
 const rateLimit = require('express-rate-limit');
 const { CLIENT_ORIGIN } = require('./config/env');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
@@ -22,7 +22,12 @@ function createApp(dbConnected = false) {
   app.locals.dbConnected = dbConnected;
 
   app.use(helmet());
-  app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
+  app.use(
+    cors({
+      origin: CLIENT_ORIGIN || 'https://interactive-lead-pipeline-secure-voice-qjwp.onrender.com',
+      credentials: true
+    })
+  );
 
   app.use(express.json({ limit: '1mb' }));
 

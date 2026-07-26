@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://interactive-lead-pipeline-secure-voice.onrender.com';
 
 export function createApi(token) {
   const api = axios.create({
@@ -30,4 +30,23 @@ export function createApi(token) {
   );
 
   return api;
+}
+
+/**
+ * Updates a specific voice note.
+ * @param {import('axios').AxiosInstance} api - The axios instance.
+ * @param {string} noteId - The ID of the note to update.
+ * @param {string} transcript - The new transcript text.
+ */
+export function updateNote(api, noteId, transcript) {
+  return api.put(`/api/notes/${noteId}`, { transcript });
+}
+
+/**
+ * Deletes a specific voice note.
+ * @param {import('axios').AxiosInstance} api - The axios instance.
+ * @param {string} noteId - The ID of the note to delete.
+ */
+export function deleteNote(api, noteId) {
+  return api.delete(`/api/notes/${noteId}`);
 }

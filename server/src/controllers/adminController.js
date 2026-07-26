@@ -1,7 +1,9 @@
 const User = require('../models/User');
 const Lead = require('../models/Lead');
 const VoiceNote = require('../models/VoiceNote');
+const ActivityLog = require('../models/ActivityLog');
 const { asyncHandler } = require('../utils/asyncHandler');
+const { Parser } = require('json2csv');
 
 const getDashboardStats = asyncHandler(async (req, res) => {
   const [totalUsers, totalLeads, totalTranscriptions, recentLeads, recentTranscriptions] = await Promise.all([
@@ -83,5 +85,86 @@ const getTranscriptions = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { getDashboardStats, getUsers, getUserById, getLeads, getTranscriptions };
+const getActivityLog = asyncHandler(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 25));
+  const skip = (page - 1) * limit;
 
+  const { username, action, startDate, endDate } = req.query;
+  const filter = {};
+  if (username) {
+    // Case-insensitive partial match
+    filter.username = { $regex: username, $options: 'i' };
+  }
+  if (action) {
+    filter.action = action;
+  }
+  if (startDate || endDate) {
+    filter.createdAt = {};
+    if (startDate) filter.createdAt.$gte = new Date(startDate);
+    if (endDate) {
+      const endOfDay = new Date(endDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      filter.createdAt.$lte = endOfDay;
+    }
+  }
+
+  const [logs, total, distinctActions] = await Promise.all([
+    ActivityLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    ActivityLog.countDocuments(filter),
+    ActivityLog.distinct('action', { action: { $ne: null } }) // Get all unique action types
+  ]);
+
+  return res.json({
+    logs,
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    distinctActions
+  });
+});
+
+const exportActivityLog = asyncHandler(async (req, res) => {
+  const { username, action, startDate, endDate } = req.query;
+  const filter = {};
+  if (username) {
+    filter.username = { $regex: username, $options: 'i' };
+  }
+  if (action) {
+    filter.action = action;
+  }
+  if (startDate || endDate) {
+    filter.createdAt = {};
+    if (startDate) filter.createdAt.$gte = new Date(startDate);
+    if (endDate) {
+      const endOfDay = new Date(endDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      filter.createdAt.$lte = endOfDay;
+    }
+  }
+
+  const logs = await ActivityLog.find(filter).sort({ createdAt: -1 }).lean();
+
+  if (logs.length === 0) {
+    return res.status(404).json({ message: 'No logs found for the selected filters.' });
+  }
+
+  const fields = [
+    { label: 'ID', value: '_id' },
+    { label: 'Timestamp', value: 'createdAt' },
+    { label: 'Username', value: 'username' },
+    { label: 'Action', value: 'action' },
+    { label: 'Details', value: (row) => (row.details ? JSON.stringify(row.details) : '') }
+  ];
+  const json2csvParser = new Parser({ fields });
+  const csv = json2csvParser.parse(logs);
+
+  const date = new Date().toISOString().split('T')[0];
+  const fileName = `activity-log-${date}.csv`;
+
+  res.header('Content-Type', 'text/csv');
+  res.attachment(fileName);
+  return res.send(csv);
+});
+
+
+
+module.exports = { getDashboardStats, getUsers, getUserById, getLeads, getTranscriptions, getActivityLog, exportActivityLog };
