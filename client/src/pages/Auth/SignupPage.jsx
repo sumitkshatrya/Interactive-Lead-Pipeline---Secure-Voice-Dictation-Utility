@@ -1,6 +1,7 @@
 import { useState, useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { motion } from 'framer-motion';
 import { createApi } from '../../lib/api.js';
 import { useAuth } from '../../state/AuthContext.jsx';
@@ -16,7 +17,10 @@ export default function SignupPage() {
   const onSubmit = async (values) => {
     setError(''); setSubmitting(true);
     try {
-      const { data } = await createApi().post('/api/auth/signup', values);
+      const api = axios.create({
+        baseURL: 'https://interactive-lead-pipeline-secure-voice.onrender.com'
+      });
+      const { data } = await api.post('/api/auth/signup', values);
       login(data.token, data.user);
       navigate('/dashboard', { replace: true });
     } catch (requestError) {
