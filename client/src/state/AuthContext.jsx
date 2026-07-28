@@ -22,10 +22,8 @@ export const AuthProvider = ({ children }) => {
   const login = (newToken, newUser) => { setToken(newToken); setUser(newUser); };
   const logout = () => { setToken(null); setUser(null); };
 
-  // Memoize the authenticated API client so it's stable across re-renders
   const api = useMemo(() => {
     if (token) return createAuthenticatedApi(token);
-    return publicApi; // Fallback to public api if no token
   }, [token]);
 
   const value = useMemo(() => ({ token, user, api, login, logout }), [token, user, api]);

@@ -44,9 +44,7 @@ export default function Contact() {
                 disabled={loading}
                 onClick={() => {
                   setLoading(true);
-                  setTimeout(() => {
-                    navigate('/lead');
-                  }, 250);
+                  navigate('/lead');
                 }}
                 className="rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-soft transition hover:bg-slate-800 disabled:opacity-60"
               >

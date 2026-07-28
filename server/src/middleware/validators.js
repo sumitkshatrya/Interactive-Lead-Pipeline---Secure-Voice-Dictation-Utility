@@ -1,4 +1,4 @@
-function requireFields(body, fields) {
+export function requireFields(body, fields) {
   for (const f of fields) {
     const v = body?.[f];
     if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) {
@@ -8,6 +8,3 @@ function requireFields(body, fields) {
     }
   }
 }
-
-module.exports = { requireFields };
-

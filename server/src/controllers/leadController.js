@@ -1,8 +1,8 @@
-const Lead = require('../models/Lead');
-const { asyncHandler } = require('../utils/asyncHandler');
-const { requireFields } = require('../middleware/validators');
+import Lead from '../models/Lead.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { requireFields } from '../middleware/validators.js';
 
-const createLead = asyncHandler(async (req, res) => {
+export const createLead = asyncHandler(async (req, res) => {
   requireFields(req.body, [
     'companyName',
     'contactPerson',
@@ -35,7 +35,7 @@ const createLead = asyncHandler(async (req, res) => {
     desiredDeliveryDate: desiredDeliveryDate || null
   });
 
+  res.locals.leadId = lead._id;
+
   return res.status(201).json({ message: 'Lead saved successfully', leadId: lead._id });
 });
-
-module.exports = { createLead };

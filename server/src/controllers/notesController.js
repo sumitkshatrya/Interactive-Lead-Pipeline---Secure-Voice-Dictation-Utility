@@ -1,21 +1,19 @@
-const VoiceNote = require('../models/VoiceNote');
-const { asyncHandler } = require('../utils/asyncHandler');
+import VoiceNote from '../models/VoiceNote.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 
 /**
  * @desc    Get all notes for the logged-in user
  * @route   GET /api/notes
  * @access  Private
  */
-const getNotes = asyncHandler(async (req, res) => {
-  const page = parseInt(req.query.page, 10) || 1;
-  const limit = parseInt(req.query.limit, 10) || 6; // Default to 6 notes per page
-  const skip = (page - 1) * limit;
+export const getNotes = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = req.pagination;
 
   const query = { userId: req.user.sub };
 
   const totalNotes = await VoiceNote.countDocuments(query);
   const notes = await VoiceNote.find(query)
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1 }) // It's good practice to sort before skip/limit
     .skip(skip)
     .limit(limit);
 
@@ -23,7 +21,8 @@ const getNotes = asyncHandler(async (req, res) => {
     notes,
     currentPage: page,
     totalPages: Math.ceil(totalNotes / limit),
-    totalNotes
+    limit,
+    totalNotes,
   });
 });
 
@@ -32,25 +31,15 @@ const getNotes = asyncHandler(async (req, res) => {
  * @route   PUT /api/notes/:id
  * @access  Private
  */
-const updateNote = asyncHandler(async (req, res) => {
+export const updateNote = asyncHandler(async (req, res) => {
   const { transcript } = req.body;
   if (typeof transcript !== 'string') {
     return res.status(400).json({ message: 'Invalid transcript provided.' });
   }
 
-  const note = await VoiceNote.findById(req.params.id);
-
-  if (!note) {
-    return res.status(404).json({ message: 'Note not found.' });
-  }
-
-  // Ensure the user owns the note (or is an admin)
-  if (note.userId.toString() !== req.user.sub && req.user.role !== 'admin') {
-    return res.status(403).json({ message: 'Not authorized to update this note.' });
-  }
-
-  note.transcript = transcript;
-  const updatedNote = await note.save();
+  // The note is attached to req by the requireNoteOwnership middleware
+  req.note.transcript = transcript;
+  const updatedNote = await req.note.save();
 
   res.json({ message: 'Note updated successfully', note: updatedNote });
 });
@@ -60,22 +49,9 @@ const updateNote = asyncHandler(async (req, res) => {
  * @route   DELETE /api/notes/:id
  * @access  Private
  */
-const deleteNote = asyncHandler(async (req, res) => {
-  const note = await VoiceNote.findById(req.params.id);
-
-  if (!note) {
-    return res.status(404).json({ message: 'Note not found.' });
-  }
-
-  // Ensure the user owns the note (or is an admin)
-  if (note.userId.toString() !== req.user.sub && req.user.role !== 'admin') {
-    return res.status(403).json({ message: 'Not authorized to delete this note.' });
-  }
-
+export const deleteNote = asyncHandler(async (req, res) => {
   // Using findByIdAndDelete is more efficient as it's a single DB operation
   await VoiceNote.findByIdAndDelete(req.params.id);
 
   res.json({ message: 'Note deleted successfully' });
 });
-
-module.exports = { getNotes, updateNote, deleteNote };

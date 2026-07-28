@@ -1,7 +1,7 @@
-const jwt = require('jsonwebtoken');
-const { JWT_SECRET } = require('../config/env');
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
 
-function requireAuth(req, res, next) {
+export function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
     return res.status(401).json({ message: 'Unauthorized' });
@@ -10,7 +10,7 @@ function requireAuth(req, res, next) {
   const token = header.slice('Bearer '.length);
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, env.JWT_SECRET);
     req.user = payload;
     return next();
   } catch {
@@ -18,7 +18,7 @@ function requireAuth(req, res, next) {
   }
 }
 
-function requireRole(role) {
+export function requireRole(role) {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ message: 'Unauthorized' });
@@ -29,5 +29,3 @@ function requireRole(role) {
     return next();
   };
 }
-
-module.exports = { requireAuth, requireRole };

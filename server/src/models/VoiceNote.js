@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const VoiceNoteSchema = new mongoose.Schema(
   {
@@ -6,7 +6,7 @@ const VoiceNoteSchema = new mongoose.Schema(
     transcript: { type: String, required: true, trim: true },
     originalFileName: { type: String },
 
-    // optional metadata
+   
     audioDurationMs: { type: Number },
 
     createdAt: { type: Date, default: Date.now }
@@ -14,4 +14,4 @@ const VoiceNoteSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-module.exports = mongoose.model('VoiceNote', VoiceNoteSchema);
+export default mongoose.model('VoiceNote', VoiceNoteSchema);

@@ -1,11 +1,28 @@
-const User = require('../models/User');
-const Lead = require('../models/Lead');
-const VoiceNote = require('../models/VoiceNote');
-const ActivityLog = require('../models/ActivityLog');
-const { asyncHandler } = require('../utils/asyncHandler');
-const { Parser } = require('json2csv');
+import User from '../models/User.js';
+import Lead from '../models/Lead.js';
+import VoiceNote from '../models/VoiceNote.js';
+import ActivityLog from '../models/ActivityLog.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { Parser } from 'json2csv';
 
-const getDashboardStats = asyncHandler(async (req, res) => {
+function buildActivityLogFilter(query) {
+  const { username, action, startDate, endDate } = query;
+  const filter = {};
+  if (username) filter.username = { $regex: username, $options: 'i' };
+  if (action) filter.action = action;
+  if (startDate || endDate) {
+    filter.createdAt = {};
+    if (startDate) filter.createdAt.$gte = new Date(startDate);
+    if (endDate) {
+      const endOfDay = new Date(endDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      filter.createdAt.$lte = endOfDay;
+    }
+  }
+  return filter;
+}
+
+export const getDashboardStats = asyncHandler(async (req, res) => {
   const [totalUsers, totalLeads, totalTranscriptions, recentLeads, recentTranscriptions] = await Promise.all([
     User.countDocuments(),
     Lead.countDocuments(),
@@ -25,10 +42,8 @@ const getDashboardStats = asyncHandler(async (req, res) => {
   });
 });
 
-const getUsers = asyncHandler(async (req, res) => {
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
-  const skip = (page - 1) * limit;
+export const getUsers = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = req.pagination;
 
   const [users, total] = await Promise.all([
     User.find().sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
@@ -41,7 +56,7 @@ const getUsers = asyncHandler(async (req, res) => {
   });
 });
 
-const getUserById = asyncHandler(async (req, res) => {
+export const getUserById = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id).lean();
   if (!user) return res.status(404).json({ message: 'User not found' });
 
@@ -53,10 +68,8 @@ const getUserById = asyncHandler(async (req, res) => {
   return res.json({ user, leads, transcriptions });
 });
 
-const getLeads = asyncHandler(async (req, res) => {
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
-  const skip = (page - 1) * limit;
+export const getLeads = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = req.pagination;
 
   const [leads, total] = await Promise.all([
     Lead.find().sort({ createdAt: -1 }).skip(skip).limit(limit).populate('submittedBy', 'username role').lean(),
@@ -69,10 +82,8 @@ const getLeads = asyncHandler(async (req, res) => {
   });
 });
 
-const getTranscriptions = asyncHandler(async (req, res) => {
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
-  const skip = (page - 1) * limit;
+export const getTranscriptions = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = req.pagination;
 
   const [transcriptions, total] = await Promise.all([
     VoiceNote.find().sort({ createdAt: -1 }).skip(skip).limit(limit).populate('userId', 'username role').lean(),
@@ -85,29 +96,10 @@ const getTranscriptions = asyncHandler(async (req, res) => {
   });
 });
 
-const getActivityLog = asyncHandler(async (req, res) => {
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 25));
-  const skip = (page - 1) * limit;
+export const getActivityLog = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = req.pagination;
 
-  const { username, action, startDate, endDate } = req.query;
-  const filter = {};
-  if (username) {
-    // Case-insensitive partial match
-    filter.username = { $regex: username, $options: 'i' };
-  }
-  if (action) {
-    filter.action = action;
-  }
-  if (startDate || endDate) {
-    filter.createdAt = {};
-    if (startDate) filter.createdAt.$gte = new Date(startDate);
-    if (endDate) {
-      const endOfDay = new Date(endDate);
-      endOfDay.setHours(23, 59, 59, 999);
-      filter.createdAt.$lte = endOfDay;
-    }
-  }
+  const filter = buildActivityLogFilter(req.query);
 
   const [logs, total, distinctActions] = await Promise.all([
     ActivityLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
@@ -122,24 +114,8 @@ const getActivityLog = asyncHandler(async (req, res) => {
   });
 });
 
-const exportActivityLog = asyncHandler(async (req, res) => {
-  const { username, action, startDate, endDate } = req.query;
-  const filter = {};
-  if (username) {
-    filter.username = { $regex: username, $options: 'i' };
-  }
-  if (action) {
-    filter.action = action;
-  }
-  if (startDate || endDate) {
-    filter.createdAt = {};
-    if (startDate) filter.createdAt.$gte = new Date(startDate);
-    if (endDate) {
-      const endOfDay = new Date(endDate);
-      endOfDay.setHours(23, 59, 59, 999);
-      filter.createdAt.$lte = endOfDay;
-    }
-  }
+export const exportActivityLog = asyncHandler(async (req, res) => {
+  const filter = buildActivityLogFilter(req.query);
 
   const logs = await ActivityLog.find(filter).sort({ createdAt: -1 }).lean();
 
@@ -164,7 +140,3 @@ const exportActivityLog = asyncHandler(async (req, res) => {
   res.attachment(fileName);
   return res.send(csv);
 });
-
-
-
-module.exports = { getDashboardStats, getUsers, getUserById, getLeads, getTranscriptions, getActivityLog, exportActivityLog };

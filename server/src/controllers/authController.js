@@ -1,13 +1,12 @@
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const { JWT_SECRET, JWT_EXPIRES_IN, ADMIN_INVITE_CODE } = require('../config/env');
-const { asyncHandler } = require('../utils/asyncHandler');
-const { requireFields } = require('../middleware/validators');
-const LoginHistory = require('../models/LoginHistory');
-const User = require('../models/User');
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { requireFields } from '../middleware/validators.js';
+import User from '../models/User.js';
 
 function createToken(subject, role, username) {
-  return jwt.sign({ sub: subject, role, username }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign({ sub: subject, role, username }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN });
 }
 
 function publicUser(user) {
@@ -24,42 +23,39 @@ function validateCredentials(body) {
   return { username: body.username.trim().toLowerCase(), password: body.password };
 }
 
-const signup = asyncHandler(async (req, res) => {
+export const signup = asyncHandler(async (req, res) => {
   const { username, password } = validateCredentials(req.body);
-  const { requestedRole, adminInviteCode } = req.body;
+  const { adminInviteCode } = req.body;
   let role = 'user';
 
-  if (requestedRole === 'admin') {
-    if (adminInviteCode !== ADMIN_INVITE_CODE) return res.status(403).json({ message: 'Invalid admin invite code' });
+  // Only check for admin role if an invite code is provided
+  if (adminInviteCode) {
+    if (adminInviteCode !== env.ADMIN_INVITE_CODE) return res.status(403).json({ message: 'Invalid admin invite code' });
     role = 'admin';
   }
 
   const existing = await User.findOne({ username });
-  if (existing) return res.status(409).json({ message: 'Username is already in use' });
+  // To prevent user enumeration, return a generic error for duplicate usernames.
+  if (existing || password.length < 8) {
+    return res.status(401).json({ message: 'Invalid credentials' });
+  }
 
   const user = await User.create({ username, passwordHash: await bcrypt.hash(password, 12), role });
   return res.status(201).json({ token: createToken(user._id.toString(), user.role, user.username), user: publicUser(user) });
 });
 
-const login = asyncHandler(async (req, res) => {
+export const login = asyncHandler(async (req, res, next) => {
   const { username, password } = validateCredentials(req.body);
 
   const user = await User.findOne({ username }).select('+passwordHash');
   const success = user && (await bcrypt.compare(password, user.passwordHash));
-
-  // Log login attempt
-  await LoginHistory.create({
-    userId: user?._id?.toString(),
-    username,
-    success,
-  }).catch(err => console.error('Failed to log login history:', err));
-
+  
   if (!success) {
     return res.status(401).json({ message: 'Invalid credentials' });
   }
-
-  // If successful, attach user to request (though not strictly needed here as we're returning)
-  return res.json({ token: createToken(user._id.toString(), user.role, user.username), user: publicUser(user) });
+  
+  // Attach user to request so logLogin middleware can access it
+  req.user = { sub: user._id.toString(), role: user.role, username: user.username };
+  res.json({ token: createToken(user._id.toString(), user.role, user.username), user: publicUser(user) });
+  return next();
 });
-
-module.exports = { login, signup };

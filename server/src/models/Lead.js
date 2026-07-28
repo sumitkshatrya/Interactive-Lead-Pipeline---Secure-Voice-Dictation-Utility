@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const LeadSchema = new mongoose.Schema(
   {
@@ -20,4 +20,4 @@ const LeadSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-module.exports = mongoose.model('Lead', LeadSchema);
+export default mongoose.model('Lead', LeadSchema);

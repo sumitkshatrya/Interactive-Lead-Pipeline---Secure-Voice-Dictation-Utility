@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const ActivityLogSchema = new mongoose.Schema(
   {
@@ -13,5 +13,4 @@ const ActivityLogSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-module.exports = mongoose.model('ActivityLog', ActivityLogSchema);
-
+export default mongoose.model('ActivityLog', ActivityLogSchema);

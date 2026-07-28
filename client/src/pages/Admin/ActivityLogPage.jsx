@@ -1,6 +1,3 @@
-import { useState, useEffect } from 'react';
-import { useAuth } from '../../hooks/useAuth';
-import { toast } from 'react-hot-toast';
 
 function DetailsCell({ details }) {
   if (!details || Object.keys(details).length === 0) {

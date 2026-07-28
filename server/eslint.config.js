@@ -12,7 +12,7 @@ module.exports = [
     },
     languageOptions: {
       ecmaVersion: 'latest',
-      sourceType: 'commonjs',
+      sourceType: 'module',
       globals: globals.node
     },
     rules: {

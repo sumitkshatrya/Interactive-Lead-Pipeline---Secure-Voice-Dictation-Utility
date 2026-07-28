@@ -1,5 +1,5 @@
-const { createApp } = require('./app');
-const { connectDB, provisionAdmin } = require('./config/db');
+import { createApp } from './app.js';
+import { connectDB } from './config/db.js';
 
 const PORT = process.env.PORT || 5000;
 let dbConnected = false;
@@ -15,18 +15,20 @@ async function start() {
       console.log('[Server] Starting in offline mode — DB-dependent routes will return 503.');
     }
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.warn('[Server] Could not connect to MongoDB:', err.message);
-    // eslint-disable-next-line no-console
+  
     console.warn('[Server] Starting anyway — DB-dependent routes will return 503.');
   }
 
   const app = createApp(dbConnected);
 
-  const server = app.listen(PORT, () => {
-    // eslint-disable-next-line no-console
+  const server = app.listen(PORT, () => {  
     console.log(`Server listening on port ${PORT}`);
   });
+
+  // Set a longer timeout for the server to handle long-running requests like transcription.
+  // 5 minutes (300,000 milliseconds)
+  server.timeout = 300000;
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {

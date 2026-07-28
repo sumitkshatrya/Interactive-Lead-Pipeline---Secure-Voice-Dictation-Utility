@@ -20,7 +20,14 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/lead" element={<LeadPipelineFormPage />} />
+        <Route
+          path="/lead"
+          element={
+            <ProtectedRoute>
+              <LeadPipelineFormPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route

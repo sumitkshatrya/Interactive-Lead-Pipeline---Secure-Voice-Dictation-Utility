@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useAuth } from '../../../state/AuthContext.jsx';
 
 const nav = [
   { label: 'About', href: '#about' },
@@ -11,6 +12,7 @@ const nav = [
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   return (
     <header className="sticky top-0 z-50">
@@ -43,17 +45,26 @@ export default function Navbar() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link
-              to="/login"
-              className="hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:inline-flex"
-            >
-              Login
-            </Link>
+            {user ? (
+              <Link
+                to="/dashboard"
+                className="hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:inline-flex"
+              >
+                Hi, {user.username}
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="hidden rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:inline-flex"
+              >
+                Login
+              </Link>
+            )}
             <button
               onClick={() => navigate('/lead')}
               className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-slate-800"
             >
-              Get Pricing
+              {user ? 'Create Lead' : 'Get Pricing'}
             </button>
           </div>
         </div>
@@ -61,4 +72,3 @@ export default function Navbar() {
     </header>
   );
 }
-

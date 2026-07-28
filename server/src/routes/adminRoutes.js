@@ -1,22 +1,21 @@
-const express = require('express');
-const { getDashboardStats, getUsers, getUserById, getLeads, getTranscriptions, getActivityLog, exportActivityLog } = require('../controllers/adminController');
-const { requireAuth, requireRole } = require('../middleware/authMiddleware');
-const { requireDB } = require('../middleware/databaseMiddleware');
+import express from 'express';
+import { getDashboardStats, getUsers, getUserById, getLeads, getTranscriptions, getActivityLog, exportActivityLog } from '../controllers/adminController.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
+import { requireDB } from '../middleware/databaseMiddleware.js';
+import { parsePagination } from '../middleware/paginationMiddleware.js';
 
 const router = express.Router();
 
 // All admin routes require a database connection, a valid token, and an 'admin' role.
-router.use(requireDB);
-router.use(requireAuth);
-router.use(requireRole('admin'));
+router.use(requireDB, requireAdmin);
 
 // Define the admin-specific routes
 router.get('/dashboard', getDashboardStats);
-router.get('/users', getUsers);
+router.get('/users', parsePagination, getUsers);
 router.get('/users/:id', getUserById);
-router.get('/leads', getLeads);
-router.get('/transcriptions', getTranscriptions);
+router.get('/leads', parsePagination, getLeads);
+router.get('/transcriptions', parsePagination, getTranscriptions);
 router.get('/activity/export', exportActivityLog);
-router.get('/activity', getActivityLog);
+router.get('/activity', parsePagination, getActivityLog);
 
-module.exports = router;
+export default router;

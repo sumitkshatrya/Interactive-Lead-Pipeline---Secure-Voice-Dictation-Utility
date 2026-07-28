@@ -79,7 +79,9 @@ export default function AdminUserDetails() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section>
-          <h2 className="text-lg font-semibold text-slate-900">Leads ({data?.leads?.length || 0})</h2>
+          <h2 className="text-lg font-semibold text-slate-900">
+            Leads {data?.leads?.length > 0 && `(${data.leads.length})`}
+          </h2>
           {data?.leads?.length > 0 ? (
             <div className="mt-3 space-y-2">
               {data.leads.map((lead) => (
@@ -98,7 +100,9 @@ export default function AdminUserDetails() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-slate-900">Transcriptions ({data?.transcriptions?.length || 0})</h2>
+          <h2 className="text-lg font-semibold text-slate-900">
+            Transcriptions {data?.transcriptions?.length > 0 && `(${data.transcriptions.length})`}
+          </h2>
           {data?.transcriptions?.length > 0 ? (
             <div className="mt-3 space-y-2">
               {data.transcriptions.map((note) => (

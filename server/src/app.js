@@ -1,21 +1,20 @@
-const express = require('express');
-const helmet = require('helmet');
-const path = require('path');
-const { fileURLToPath } = require('url');
-const cors = require('cors'); // You might need to adjust this for production
-const rateLimit = require('express-rate-limit');
-const { CLIENT_ORIGIN } = require('./config/env');
-const { notFound, errorHandler } = require('./middleware/errorMiddleware');
-const { requireAdmin } = require('./middleware/requireAdmin.js');
-const { requireDB } = require('./middleware/databaseMiddleware');
+import express from 'express';
+import helmet from 'helmet';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import cors from 'cors';
+import rateLimit from 'express-rate-limit';
+import { env } from './config/env.js';
+import { notFound, errorHandler } from './middleware/errorMiddleware.js';
+import { requireAdmin } from './middleware/requireAdmin.js';
+import { requireDB } from './middleware/databaseMiddleware.js';
+import authRoutes from './routes/authRoutes.js';
+import leadRoutes from './routes/leadRoutes.js';
+import transcribeRoutes from './routes/transcribeRoutes.js';
+import notesRoutes from './routes/notesRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
-const authRoutes = require('./routes/authRoutes');
-const leadRoutes = require('./routes/leadRoutes');
-const transcribeRoutes = require('./routes/transcribeRoutes');
-const notesRoutes = require('./routes/notesRoutes');
-const adminRoutes = require('./routes/adminRoutes');
-
-function createApp(dbConnected = false) {
+export function createApp(dbConnected = false) {
   const app = express();
 
   // Share DB connection state across the app
@@ -24,7 +23,7 @@ function createApp(dbConnected = false) {
   app.use(helmet());
   app.use(
     cors({
-      origin: CLIENT_ORIGIN || 'https://interactive-lead-pipeline-secure-voice-qjwp.onrender.com',
+      origin: env.CLIENT_ORIGIN,
       credentials: true
     })
   );
@@ -49,8 +48,8 @@ function createApp(dbConnected = false) {
     })
   );
 
-  // Auth route does not require DB (hardcoded credentials)
-  app.use('/api/auth', authRoutes);
+  // Auth routes require the database to find or create users.
+  app.use('/api/auth', requireDB, authRoutes);
 
   // Protected routes that require database
   app.use('/api/transcribe', requireDB, transcribeRoutes);
@@ -64,6 +63,7 @@ function createApp(dbConnected = false) {
 
   // --- Serve React App in Production ---
   if (process.env.NODE_ENV === 'production') {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const clientBuildPath = path.resolve(__dirname, '../../client/dist');
     app.use(express.static(clientBuildPath));
 
@@ -78,5 +78,3 @@ function createApp(dbConnected = false) {
 
   return app;
 }
-
-module.exports = { createApp };

@@ -1,9 +1,9 @@
-const express = require('express');
-const router = express.Router();
-const { createLead } = require('../controllers/leadController');
-const { requireAuth } = require('../middleware/authMiddleware');
-const { logActivity } = require('../middleware/activityLogger');
+import express from 'express';
+import { createLead } from '../controllers/leadController.js';
+import { requireAuth } from '../middleware/authMiddleware.js';
+import { logActivity } from '../middleware/activityLogger.js';
 
+const router = express.Router();
 const optionalAuth = (req, res, next) => {
   if (req.headers.authorization) {
     return requireAuth(req, res, next);
@@ -11,6 +11,6 @@ const optionalAuth = (req, res, next) => {
   return next();
 };
 
-router.post('/', optionalAuth, createLead, logActivity('CREATE_LEAD'));
+router.post('/', optionalAuth, createLead, logActivity('CREATE_LEAD', req => ({ leadId: req.res.locals.leadId })));
 
-module.exports = router;
+export default router;

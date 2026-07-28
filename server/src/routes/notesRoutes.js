@@ -1,16 +1,16 @@
-const express = require('express');
-const { getNotes, updateNote, deleteNote } = require('../controllers/notesController');
-const { requireAuth } = require('../middleware/requireAuth');
-const { logActivity } = require('../middleware/activityLogger');
+import express from 'express';
+import { requireAuth } from '../middleware/authMiddleware.js';
+import { getNotes, updateNote, deleteNote } from '../controllers/notesController.js';
+import { logActivity } from '../middleware/activityLogger.js';
+import { parsePagination } from '../middleware/paginationMiddleware.js';
+import { requireNoteOwnership } from '../middleware/ownershipMiddleware.js';
 
 const router = express.Router();
-
+// All routes in this file are protected and require authentication
 router.use(requireAuth);
 
-router.route('/').get(getNotes);
-router
-  .route('/:id')
-  .put(logActivity('UPDATE_NOTE', (req) => ({ noteId: req.params.id })), updateNote)
-  .delete(logActivity('DELETE_NOTE', (req) => ({ noteId: req.params.id })), deleteNote);
+router.get('/', parsePagination, getNotes);
+router.put('/:id', requireNoteOwnership, updateNote, logActivity('UPDATE_NOTE', req => ({ noteId: req.params.id })));
+router.delete('/:id', requireNoteOwnership, deleteNote, logActivity('DELETE_NOTE', req => ({ noteId: req.params.id })));
 
-module.exports = router;
+export default router;
