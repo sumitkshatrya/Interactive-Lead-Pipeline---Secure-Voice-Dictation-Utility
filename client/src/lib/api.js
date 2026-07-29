@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+  import.meta.env.VITE_API_BASE_URL || 'https://interactive-lead-pipeline-secure-voice.onrender.com/';
 
 function handleUnauthorized(error) {
   if (error.response?.status === 401) {
