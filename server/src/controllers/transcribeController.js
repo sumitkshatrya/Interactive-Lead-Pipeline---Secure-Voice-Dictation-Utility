@@ -1,48 +1,62 @@
-import VoiceNote from "../models/VoiceNote.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
-import { AppError } from "../utils/appError.js";
-import { transcribeAudioBuffer } from "../services/deepgramService.js";
+import VoiceNote from '../models/VoiceNote.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { AppError } from '../utils/appError.js';
+import { transcribeAudioBuffer } from '../services/deepgramService.js';
 
+/**
+ * @desc    Upload audio and transcribe using Deepgram
+ * @route   POST /api/transcribe
+ * @access  Private
+ */
 export const transcribe = asyncHandler(async (req, res) => {
+  // Validate uploaded file
   if (!req.file || !req.file.buffer) {
-    return res.status(400).json({
-      message: "No audio uploaded",
-    });
+    throw new AppError('No audio file uploaded.', 400);
   }
 
-  // 1. Create a note record first to track the attempt.
+  // Create placeholder note
   const note = await VoiceNote.create({
     userId: req.user.sub,
-    transcript: 'Processing...', 
-    originalFileName: req.file.originalname || "voice.webm",
+    transcript: 'Processing...',
+    originalFileName: req.file.originalname || 'voice.webm',
   });
 
+  // Make available for activity logger middleware
   res.locals.newNote = note;
 
   try {
-    // 2. Attempt the transcription.
+    // Transcribe audio
     const transcript = await transcribeAudioBuffer(req.file.buffer);
 
-    // 3. Update the note with the successful transcript.
+    // Save transcript
     note.transcript = transcript;
     await note.save();
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      message: "Transcription successful",
+      message: 'Audio transcribed successfully.',
       note,
     });
   } catch (error) {
-    // If the error is a known, client-fixable issue (like no speech),
-    // respond gracefully without deleting the note immediately.
-    // We will also treat network timeouts (504) as a "known" failure to provide better UX.
-    if (error instanceof AppError && (error.statusCode < 500 || error.statusCode === 504)) {
-      const errorMessage = error.statusCode === 504 ? 'Could not connect to transcription service.' : error.message;
-      note.transcript = `[Transcription Failed: ${errorMessage}]`;
+    // Expected errors (invalid audio, no speech, timeout, etc.)
+    if (error instanceof AppError) {
+      note.transcript = `[Transcription Failed: ${error.message}]`;
       await note.save();
-      return res.status(error.statusCode).json({ message: error.message, note });
+
+      return res.status(error.statusCode || 500).json({
+        success: false,
+        message: error.message,
+        note,
+      });
     }
-    // For unexpected server errors, delete the placeholder and let the global handler manage it.
-    await VoiceNote.findByIdAndDelete(note._id);    throw error;
+
+    // Unexpected server errors
+    try {
+      await VoiceNote.findByIdAndDelete(note._id);
+    } catch (deleteError) {
+      console.error('Failed to delete placeholder note:', deleteError);
+    }
+
+    throw error;
   }
 });

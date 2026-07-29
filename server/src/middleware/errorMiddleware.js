@@ -1,28 +1,80 @@
-export function notFound(req, res) {
-  res.status(404).json({ message: 'Route not found' });
-}
 
-// eslint-disable-next-line no-unused-vars
-export function errorHandler(err, req, res, next) {
-  // eslint-disable-next-line no-console
-  console.error(err);
-  res.locals.error = err; // Make error available to other middlewares on res
+export const notFound = (req, res, next) => {
+  const error = new Error(`Route not found - ${req.originalUrl}`);
+  error.statusCode = 404;
+  next(error);
+};
 
-  if (res.headersSent) return next(err);
 
-  const status = err.statusCode || (err.name === 'MulterError' ? 413 : err.name === 'ValidationError' ? 400 : err.code === 11000 ? 409 : 500);
+export const errorHandler = (err, req, res, next) => {
+  console.error("Error:", err);
 
-  let message = err.message || 'Request failed';
+  
+  if (res.headersSent) {
+    return next(err);
+  }
 
-  if (status >= 500) {
-    if (status === 502) {
-      message = 'A service we depend on is unavailable. Please try again later.';
-    } else if (status === 503) {
-      message = 'The service is temporarily unavailable. Please try again later.';
-    } else {
-      message = 'An unexpected error occurred on the server.';
+  let statusCode = err.statusCode || 500;
+  let message = err.message || "Internal Server Error";
+
+ 
+  if (err.name === "MulterError") {
+    statusCode = 400;
+
+    switch (err.code) {
+      case "LIMIT_FILE_SIZE":
+        message = "Uploaded file is too large.";
+        break;
+      case "LIMIT_UNEXPECTED_FILE":
+        message = "Unexpected file upload.";
+        break;
+      default:
+        message = err.message;
     }
   }
 
-  res.status(status).json({ message });
-}
+  
+  if (err.code === 11000) {
+    statusCode = 409;
+    message = "Duplicate record already exists.";
+  }
+
+  
+  if (err.name === "ValidationError") {
+    statusCode = 400;
+    message = Object.values(err.errors)
+      .map((item) => item.message)
+      .join(", ");
+  }
+
+ 
+  if (err.name === "JsonWebTokenError") {
+    statusCode = 401;
+    message = "Invalid authentication token.";
+  }
+
+  if (err.name === "TokenExpiredError") {
+    statusCode = 401;
+    message = "Authentication token has expired.";
+  }
+
+  
+  if (err.name === "CastError") {
+    statusCode = 400;
+    message = "Invalid resource ID.";
+  }
+
+  
+  if (statusCode >= 500) {
+    message = "An unexpected server error occurred.";
+  }
+
+  res.status(statusCode).json({
+    success: false,
+    statusCode,
+    message,
+    ...(process.env.NODE_ENV !== "production" && {
+      stack: err.stack,
+    }),
+  });
+};

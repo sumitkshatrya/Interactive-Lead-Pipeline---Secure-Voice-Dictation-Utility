@@ -6,10 +6,10 @@ import { parsePagination } from '../middleware/paginationMiddleware.js';
 
 const router = express.Router();
 
-// All admin routes require a database connection, a valid token, and an 'admin' role.
+
 router.use(requireDB, requireAdmin);
 
-// Define the admin-specific routes
+
 router.get('/dashboard', getDashboardStats);
 router.get('/users', parsePagination, getUsers);
 router.get('/users/:id', getUserById);

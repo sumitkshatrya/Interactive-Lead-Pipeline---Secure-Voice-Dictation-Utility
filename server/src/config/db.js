@@ -1,16 +1,23 @@
 import mongoose from 'mongoose';
 import { env } from './env.js';
 
-export async function connectDB() {
-  mongoose.set('strictQuery', true);
+mongoose.set('strictQuery', true);
 
+/**
+ * Connect to MongoDB
+ */
+export const connectDB = async () => {
   if (env.MONGODB_SKIP) {
-    console.log('[DB] MONGODB_SKIP=true — skipping MongoDB connection. API endpoints that require DB will return 503.');
+    console.log(
+      '[DB] MONGODB_SKIP=true — MongoDB connection skipped. Database routes will return 503.'
+    );
     return false;
   }
 
-  const MAX_RETRIES = 5; // Increased max retries
-  let currentRetryDelay = 2000; // Initial delay
+  const MAX_RETRIES = 5;
+  const INITIAL_DELAY = 2000;
+
+  let delay = INITIAL_DELAY;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
@@ -18,24 +25,64 @@ export async function connectDB() {
         serverSelectionTimeoutMS: 30000,
         socketTimeoutMS: 45000,
         heartbeatFrequencyMS: 10000,
+        maxPoolSize: 10,
+        minPoolSize: 2,
       });
-      // eslint-disable-next-line no-console
-      console.log('MongoDB connected');
+
+      console.log(' MongoDB connected successfully');
+
+      mongoose.connection.on('disconnected', () => {
+        console.warn(' MongoDB disconnected');
+      });
+
+      mongoose.connection.on('reconnected', () => {
+        console.log(' MongoDB reconnected');
+      });
+
+      mongoose.connection.on('error', (err) => {
+        console.error(' MongoDB Error:', err.message);
+      });
+
+      // Graceful shutdown
+      process.on('SIGINT', async () => {
+        await mongoose.connection.close();
+        console.log('MongoDB connection closed.');
+        process.exit(0);
+      });
+
+      process.on('SIGTERM', async () => {
+        await mongoose.connection.close();
+        console.log('MongoDB connection closed.');
+        process.exit(0);
+      });
+
       return true;
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error(`[DB] Connection attempt ${attempt}/${MAX_RETRIES} failed: ${err.message}`);
+      console.error(
+        `[DB] Connection attempt ${attempt}/${MAX_RETRIES} failed`
+      );
+      console.error(err.message);
+
       if (attempt < MAX_RETRIES) {
-        // eslint-disable-next-line no-console
-        console.log(`[DB] Retrying in ${currentRetryDelay / 1000}s...`);
-        await new Promise((r) => setTimeout(r, currentRetryDelay));
-        currentRetryDelay *= 2; // Exponential backoff
+        console.log(
+          `[DB] Retrying in ${delay / 1000} seconds...`
+        );
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, delay)
+        );
+
+        delay *= 2;
       }
     }
   }
 
-  // All retries exhausted — throw so index.js can decide how to handle
-  const finalError = new Error(`Could not connect to MongoDB after ${MAX_RETRIES} attempts.`);
-  finalError.cause = `Ensure the database is running. If using a cloud provider like Atlas, check that your current IP address is on the allowlist. Firewalls can also cause connection timeouts. For offline development, you can set MONGODB_SKIP=true in your .env file.`;
-  throw finalError;
-}
+  const error = new Error(
+    `Could not connect to MongoDB after ${MAX_RETRIES} attempts.`
+  );
+
+  error.cause =
+    'Verify MONGODB_URI, Atlas IP allowlist, firewall settings, and that the database is online.';
+
+  throw error;
+};

@@ -1,13 +1,31 @@
-/**
- * Middleware to parse and validate pagination query parameters.
- * Attaches a `pagination` object to the request.
- */
-export function parsePagination(req, res, next) {
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const defaultLimit = req.path.includes('/admin') ? 20 : 6;
-  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || defaultLimit));
+
+
+export const parsePagination = (req, res, next) => {
+  let page = Number.parseInt(req.query.page, 10);
+  let limit = Number.parseInt(req.query.limit, 10);
+
+  
+  if (Number.isNaN(page) || page < 1) {
+    page = 1;
+  }
+
+  
+  const defaultLimit = req.originalUrl.startsWith('/api/admin') ? 20 : 6;
+
+  if (Number.isNaN(limit) || limit < 1) {
+    limit = defaultLimit;
+  }
+
+  
+  limit = Math.min(limit, 50);
+
   const skip = (page - 1) * limit;
 
-  req.pagination = { page, limit, skip };
+  req.pagination = {
+    page,
+    limit,
+    skip,
+  };
+
   next();
-}
+};

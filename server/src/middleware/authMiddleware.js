@@ -1,31 +1,49 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
-export function requireAuth(req, res, next) {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Unauthorized' });
-  }
 
-  const token = header.slice('Bearer '.length);
-
+export const requireAuth = (req, res, next) => {
   try {
-    const payload = jwt.verify(token, env.JWT_SECRET);
-    req.user = payload;
-    return next();
-  } catch {
-    return res.status(401).json({ message: 'Unauthorized' });
-  }
-}
+    const authHeader = req.headers.authorization;
 
-export function requireRole(role) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authorization token is missing.',
+      });
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    const decoded = jwt.verify(token, env.JWT_SECRET);
+
+    req.user = decoded;
+
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid or expired token.',
+    });
+  }
+};
+
+export const requireRole = (role) => {
   return (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({ message: 'Unauthorized' });
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized.',
+      });
     }
+
     if (req.user.role !== role) {
-      return res.status(403).json({ message: 'Forbidden' });
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied.',
+      });
     }
-    return next();
+
+    next();
   };
-}
+};

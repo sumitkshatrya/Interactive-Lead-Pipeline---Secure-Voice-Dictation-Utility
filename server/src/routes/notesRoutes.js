@@ -6,7 +6,7 @@ import { parsePagination } from '../middleware/paginationMiddleware.js';
 import { requireNoteOwnership } from '../middleware/ownershipMiddleware.js';
 
 const router = express.Router();
-// All routes in this file are protected and require authentication
+
 router.use(requireAuth);
 
 router.get('/', parsePagination, getNotes);
