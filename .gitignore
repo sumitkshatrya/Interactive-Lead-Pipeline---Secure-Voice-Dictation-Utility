@@ -16,3 +16,7 @@ server/.env
 .DS_Store
 *.log
 .vite/
+
+# Local environment configuration
+.env
+!.env.*.example
